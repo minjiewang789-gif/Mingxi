@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>明析 · 故障树工作台</title></head><body>
+<style>
+body{margin:0;background:light-dark(#edf3f4,#10171f);padding:clamp(4px,2vw,30px);color-scheme:light dark}
+#mingxi{color-scheme:light dark;--paper:light-dark(#ffffff,#151d24);--ink:light-dark(#132e38,#e5f3f6);--mut:light-dark(#526b74,#a2bac4);--rail:light-dark(#ccdade,#3c5059);--soft:light-dark(#f2f7f7,#1e2b33);--sea:light-dark(#056b63,#67dfcc);--bgsea:light-dark(#e5f6f1,#183933);--bad:light-dark(#a23517,#ffae8d);--err:light-dark(#fff3ea,#3c241f);font:16px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);width:100%;max-width:1240px;margin:auto;overflow-wrap:anywhere}
+#mingxi *{box-sizing:border-box}
+#mingxi .ft-shell{background:var(--paper);border:1px solid var(--rail);border-radius:16px;overflow:hidden}
+#mingxi :is(header,.ft-brand,.ft-line,.ft-bar,nav,.ft-branch,.ft-status,.ft-set){display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#mingxi :is(header,.ft-bar,.ft-between,.ft-status){justify-content:space-between}
+#mingxi header{background:#102f38;color:#f1ffff;padding:18px 22px;gap:15px}
+#mingxi .ft-brand{flex-wrap:nowrap;gap:14px}
+#mingxi .ft-logo{background:#8af0da;color:#123e3b;font-size:25px;font-weight:700;display:grid;place-items:center;width:46px;height:46px;border-radius:14px 4px 14px 4px}
+#mingxi header small{display:block;letter-spacing:.17em;color:#9adcd2;font:600 12px/1.6 ui-monospace,monospace}
+#mingxi :is(h2,h3,p){margin:0}
+#mingxi h2{font-size:20px;line-height:1.4;letter-spacing:.01em;color:inherit;font-weight:620}
+#mingxi h3{font-size:18px;line-height:1.45;font-weight:630;margin-block:6px 10px;color:var(--ink)}
+#mingxi p,#mingxi small,#mingxi footer{color:var(--mut);font-size:14px}
+#mingxi p{margin-block:9px 14px}
+#mingxi small{font-size:13px}
+#mingxi .ft-bar{padding:0 18px;border-bottom:1px solid var(--rail);gap:2px}
+#mingxi nav{gap:4px}
+#mingxi :is(button,select,input,textarea){font:inherit;color:var(--ink);border:1px solid var(--rail);background:var(--paper);border-radius:8px;min-width:0;max-width:100%;padding:8px 11px;line-height:1.5}
+#mingxi :is(button,select){font-size:14px;cursor:pointer;min-height:38px}
+#mingxi :is(button,summary,select,.ft-file):hover{background:var(--soft);color:var(--sea)}
+#mingxi button:disabled{opacity:.48;cursor:default}
+#mingxi button.ft-on{color:var(--paper);background:var(--sea);border-color:var(--sea)}
+#mingxi button.ft-danger{color:var(--bad)}
+#mingxi button.ft-text,#mingxi nav button{background:transparent;color:var(--mut);border:0;padding:10px 6px}
+#mingxi nav button{border-radius:0;border-bottom:3px solid transparent;padding-block:13px 10px}
+#mingxi nav button.ft-active{color:var(--sea);border-color:var(--sea);font-weight:650}
+#mingxi button.ft-text:hover{color:var(--sea);text-decoration:underline}
+#mingxi .ft-body{padding:16px 22px 24px}
+#mingxi .ft-pair{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;margin-top:15px}
+#mingxi .ft-insp{padding:15px;background:var(--soft);border-radius:12px;align-self:start}
+#mingxi .ft-info{border-bottom:1px solid var(--rail);padding-bottom:10px}
+#mingxi .ft-tag{font-size:14px;display:inline-block;color:var(--mut);background:var(--soft);padding:5px 9px;border-radius:6px;font-variant-numeric:tabular-nums}
+#mingxi .ft-msg:not(:empty),#mingxi .ft-tip,#mingxi .ft-error{padding:10px 12px;margin:5px 0 12px;border-radius:7px;background:var(--bgsea);color:var(--sea);font-size:14px}
+#mingxi .ft-tip{margin-top:12px}
+#mingxi .ft-error,#mingxi .ft-bad{background:var(--err);color:var(--bad);margin-top:10px}
+#mingxi .ft-tree,#mingxi .ft-tree ul{list-style:none;margin:0;padding:0}
+#mingxi .ft-tree ul{margin-left:12px;padding-left:16px;border-left:1px solid var(--rail)}
+#mingxi .ft-tree li{margin:0;padding:0;position:relative}
+#mingxi .ft-tree li:not(.ft-first):before{content:"";position:absolute;left:-16px;top:26px;width:16px;border-top:1px solid var(--rail)}
+#mingxi .ft-tree li:last-child:not(.ft-first):after{content:"";position:absolute;left:-17px;top:27px;bottom:0;width:2px;background:var(--paper)}
+#mingxi .ft-tree ul.ft-flat{margin:0;padding:0;border:0}
+#mingxi .ft-tree .ft-flat>li:before,#mingxi .ft-tree .ft-flat>li:after{display:none}
+#mingxi .ft-branch{flex-wrap:nowrap;gap:5px;padding-block:4px}
+#mingxi .ft-fold{padding:0;width:26px;min-height:28px;flex-shrink:0;color:var(--mut);font-size:16px}
+#mingxi .ft-node{display:flex;align-items:center;justify-content:space-between;flex:1;font-size:15px;text-align:left;gap:5px;min-height:44px;padding:8px 10px;overflow-wrap:anywhere}
+#mingxi .ft-node[aria-pressed=true]{background:var(--bgsea);color:var(--sea);border-color:var(--sea);box-shadow:inset 3px 0 var(--sea)}
+#mingxi .ft-node.ft-bad{margin:0;border-color:var(--bad)}
+#mingxi .ft-key,#mingxi .ft-gate{font:500 12px/1.6 ui-monospace,monospace;color:var(--mut)}
+#mingxi .ft-gate{font:500 13px/1.45 system-ui;min-width:3em;text-align:right;max-width:43%}
+#mingxi .ft-sub{font-weight:600;margin:15px 0 6px}
+#mingxi .ft-quote{border-left:2px solid var(--rail);padding:5px 0 5px 10px;margin:9px 0;font-size:15px}
+#mingxi details{margin:16px 0}
+#mingxi summary{cursor:pointer;padding:7px 0;color:var(--sea);font-size:15px;font-weight:600}
+#mingxi label{display:block;margin:10px 0;color:var(--mut);font-size:14px}
+#mingxi :is(textarea,label input,label select){display:block;width:100%;margin-top:5px;font-size:16px}
+#mingxi :is(input[type=file],.ft-file){font-size:14px}
+#mingxi textarea{resize:vertical;min-height:110px}
+#mingxi .ft-doc{margin:12px 0}
+#mingxi .ft-status,#mingxi .ft-check,#mingxi .ft-set{padding:8px 0;border-bottom:1px solid var(--rail);font-size:15px}
+#mingxi .ft-status{display:flex;margin:0;color:var(--ink)}
+#mingxi .ft-status select{width:auto}
+#mingxi .ft-set[data-s=排除]{color:var(--mut);text-decoration:line-through}
+#mingxi .ft-set[data-s=满足] .ft-tag{background:var(--bgsea);color:var(--sea)}
+#mingxi hr{border:0;border-top:1px solid var(--rail);margin:14px 0}
+#mingxi footer{padding:12px 22px;border-top:1px solid var(--rail);font-size:13px}
+#mingxi{container-type:inline-size}
+@container (max-width:740px){#mingxi .ft-pair{grid-template-columns:minmax(0,1fr);gap:16px}#mingxi .ft-body{padding:13px}#mingxi header{padding:16px}#mingxi .ft-bar{padding:0 10px}#mingxi .ft-tree ul{padding-left:11px;margin-left:7px}#mingxi .ft-tree li:not(.ft-first):before{width:11px;left:-11px}#mingxi .ft-tree li:last-child:not(.ft-first):after{left:-12px}}
+@container (max-width:440px){#mingxi .ft-key{display:none}#mingxi .ft-tree ul{padding-left:9px;margin-left:4px}#mingxi .ft-tree li:not(.ft-first):before{width:9px;left:-9px}#mingxi .ft-tree li:last-child:not(.ft-first):after{left:-10px}#mingxi .ft-node{font-size:14px;padding:8px}#mingxi .ft-line{gap:6px}#mingxi nav button{padding:7px 4px}#mingxi header select{width:100%}}
+@media(pointer:coarse){#mingxi :is(button,select,.ft-fold){min-height:44px}#mingxi .ft-fold{width:36px}}
+</style>
+<div id="mingxi"></div>
+<script>
+(()=>{
+function train(){
+  // 人工编写的中文关系词，顺向、逆向、非因果三类。模型只判断关系方向。
+  const labels=[
+    '导致 引起 造成 引发 触发 使得 导致了 诱发 带来 致使 会使 使 产生 造成了 引起了 继而导致 可能导致 易引发 可引起 可能造成 可导致 会导致 会造成 可触发 可能引起 直接引发 易导致 从而引起 进而引起 继而引发 导致出现 从而造成',
+    '由于 源于 由 起因于 是由 来自 因为 可能由 可能源于 多由 原因是 归因于 可能是由于 原因为 可能原因是 常由 原因包括 可由 成因是 起源于 原因可能是 通常由 可能由于 常见原因是 主要由于 主要原因是 常源于 根因是 可能来自',
+    '未导致 不会导致 并未引起 并非由 不是由 未引发 不导致 排除 不会引发 不会造成 无关 不引起 不是 未造成 未触发 不会触发 并未导致 无法确认 尚未证实 并非源于 不是因为 未必导致 不能导致 不会引起 不一定导致 无证据表明 伴随 同时记录 出现 对应'
+  ].map(x=>x.split(' '));
+  const samples=labels.flatMap((set,y)=>set.map(x=>[x,y]));
+  const grams=s=>[...new Set([...s,...s.split('').slice(1).map((c,i)=>s[i]+c)])];
+  const vocab=new Map([...new Set(samples.flatMap(([s])=>grams(s)))].map((s,i)=>[s,i]));
+  const encode=s=>grams(s).map(x=>vocab.get(x)).filter(i=>i!==undefined);
+  let seed=71451;
+  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296-.5);
+  const mat=(n,m)=>Array.from({length:n},()=>Array.from({length:m},()=>rand()*.65));
+  const W=mat(vocab.size+1,12), V=mat(13,8), U=mat(9,3);
+  const dot=(a,b)=>a.reduce((t,v,i)=>t+v*b[i],0);
+  function layer(a,M,activation){
+    return M[0].map((_,j)=>activation(a.reduce((t,v,i)=>t+v*M[i][j],M[a.length][j])));
+  }
+  function forward(x){
+    const h=W[vocab.size].map((b,j)=>Math.tanh(x.reduce((t,i)=>t+W[i][j],b)));
+    const k=layer(h,V,Math.tanh);
+    const z=layer(k,U,Math.exp),sum=z.reduce((a,b)=>a+b,0);
+    return {h,k,p:z.map(e=>e/sum)};
+  }
+  function step(row,d,x){for(let j=0;j<row.length;j++)row[j]-=.046*d[j]*x;}
+  const data=samples.map(([s,y])=>[encode(s),y]);
+  for(let epoch=0;epoch<55;epoch++){
+    for(let i=data.length-1;i>0;i--){
+      const j=Math.floor((rand()+.5)*(i+1));
+      [data[i],data[j]]=[data[j],data[i]];
+    }
+    for(const [x,y] of data){
+      const {h,k,p}=forward(x);
+      const dz=p.map((a,j)=>a-Number(y===j));
+      const dk=k.map((a,i)=>dot(U[i],dz)*(1-a*a));
+      const dh=h.map((a,i)=>dot(V[i],dk)*(1-a*a));
+      [...k,1].forEach((a,i)=>step(U[i],dz,a));
+      [...h,1].forEach((a,i)=>step(V[i],dk,a));
+      for(const i of [...x,vocab.size])step(W[i],dh,1);
+    }
+  }
+  const predict=s=>{const {p}=forward(encode(s));return [p.indexOf(Math.max(...p)),Math.max(...p)]};
+  const extra='极易造成 常导致 易触发 可能引发 可以引起 可造成 通常源于 源自 主要由 常见原因为'.split(' ');
+  return {predict,samples,pattern:new RegExp([...samples.map(([s])=>s),...extra].sort((a,b)=>b.length-a.length).join('|'),'g')};
+}
+
+function createEngine(){
+  const net=train(),clean=s=>String(s??'').normalize('NFKC').replace(/\s+/g,' ').trim();
+  function name(s){const a=clean(s);if(!a||a.length>60||/[\u0000-\u001f]/.test(a))throw Error('事件名须为 1 至 60 字');return a}
+  function row(s){
+    const sep=s.includes('\t')?'\t':s.includes(',')?',':'，';
+    let v='',quoted=false;
+    const a=[];
+    for(let i=0;i<s.length;i++){
+      if(s[i]==='"'){
+        if(quoted&&s[i+1]==='"'){v+='"';i++}
+        else quoted=!quoted;
+      }else if(s[i]===sep&&!quoted){a.push(v.trim());v=''}
+      else v+=s[i];
+    }
+    if(quoted)throw Error('表格引号未闭合，每条记录限一行');
+    return [...a,v.trim()];
+  }
+  function extract(docs){
+    if(!Array.isArray(docs)||docs.reduce((n,d)=>n+d.body.length,0)>300000)throw Error('请把资料控制在 30 万字符以内');
+    const edges=[],skips=[];
+    for(const [di,d] of docs.entries()){
+      let table=/\.(csv|tsv)$/i.test(d.title);
+      const lines=d.body.replace(/^\ufeff/,'').split(/\r\n?|\n/);
+      for(let n=0;n<lines.length;n++){
+        const raw=lines[n].trim();
+        if(!raw||raw.startsWith('#'))continue;
+        if(/^(结果|父事件|现象|effect|parent)[,，\t]/i.test(raw)){table=true;continue}
+        const ref=(di+1)+' · '+d.title+' / L'+(n+1);
+        for(const part of table?[raw]:raw.split(/[。；;！]/)){
+          const q=part.trim();if(!q)continue;
+          try{
+            if(q.length>1000)throw Error('单条过长，请拆分');
+            let p,causes,g,how;
+            if(table){
+              const fields=row(q);
+              if(fields.length<2||fields.length>4)throw Error('需要 2 至 4 列');
+              p=fields[0];causes=[fields[1]];
+              const gate=clean(fields[2]).toUpperCase();
+              g=({AND:'AND',OR:'OR','与':'AND','或':'OR','':'ONE'})[gate];
+              if(!['AND','OR','ONE'].includes(g))throw Error('门值应为 AND 或 OR');
+              how='表格'+(fields[3]?' · '+fields[3]:'');
+            }else{
+              const s=clean(q).replace(/^(?:[•·-]|\d+[.、])\s*/,'');
+              if(/并非|尚未|未必|不是|不一定|未发现|无法确认|未证实|排除|无证据|未见|无关|并不|并未|没有|能否|是否|[?？]/.test(s))throw Error('否定或未确认');
+              const matches=[...s.matchAll(net.pattern)];
+              if(!matches.length)throw Error('未发现明确因果词');
+              let cue=matches[0][0],at=matches[0].index;
+              if(cue.startsWith('常')&&/[异正失]$/.test(s.slice(0,at))){at++;cue=cue.slice(1)}
+              let left=s.slice(0,at).trim().replace(/[,，]$/,'');
+              let right=s.slice(at+cue.length).replace(/^[:，, ]+/,'').trim();
+              const [dir,score]=net.predict(cue);
+              if(dir===2||score<.8||/(?:没|不|未|无法|并无|不会|不应)$/.test(left))throw Error('非因果、否定或模型不确定');
+              if(matches.length>1&&!(dir===1&&matches.length===2&&/造成|引起|引发|导致|触发/.test(matches[1][0])&&matches[1].index+matches[1][0].length===s.length))throw Error('含多个谓词，请拆句');
+              if(dir===1&&matches.length===2)right=right.slice(0,-matches[1][0].length).trim();
+              if(!left&&/^(由于|因为)$/.test(cue)&&/[,，]/.test(right)){
+                const pair=right.split(/[,，]/);if(pair.length!==2)throw Error('请拆分复句');
+                [right,left]=pair;
+              }
+              p=dir===0?right:left;
+              const cause=(dir===0?left:right).replace(/(?:同时发生|同时出现|共同|同时|一起)$/,'').trim();
+              const any=/或(?:者)?|、|\|/,all=/且|并且|同时|和|与|及|&/;
+              if((any.test(cause)&&all.test(cause))||/[,，]|或者|且|、/.test(p)||/[,，]/.test(cause))throw Error('并列关系不清，请拆句');
+              g=any.test(cause)?'OR':all.test(cause)?'AND':'ONE';
+              causes=cause.split(/或者|或|、|\||并且|且|同时|和|与|及|&/);
+              how='文本 · '+cue+' · '+['顺向','逆向'][dir];
+            }
+            p=name(p);causes=[...new Set(causes.map(name))];
+            if(causes.includes(p))throw Error('自引用');
+            if(causes.length>30)throw Error('一次最多 30 个原因');
+            const group=g==='AND'&&causes.length>1?JSON.stringify([...causes].sort()):'';
+            for(const c of causes)edges.push({p,c,g,ref,q,how,group});
+          }catch(e){skips.push({ref,q,why:e.message})}
+          if(edges.length+skips.length>2500)throw Error('请分批导入，每批最多 2500 条关系或待审语句');
+        }
+      }
+    }
+    return {edges,skips};
+  }
+  function compile(state){
+    const {edges,root,fix}=state;
+    name(root);
+    const nodes=new Map();
+    function get(x){
+      if(!nodes.has(x))nodes.set(x,{id:x,kids:new Map(),parents:new Set(),gate:'LEAF',sig:'',sources:[]});
+      return nodes.get(x);
+    }
+    get(root);
+    for(const e of edges){
+      const p=get(name(e.p)),c=get(name(e.c));
+      if(!p.kids.has(c.id))p.kids.set(c.id,[]);
+      p.kids.get(c.id).push(e);
+      c.parents.add(p.id);p.sources.push(e);
+    }
+    if(nodes.size>600)throw Error('单项目至多 600 个事件，请缩小资料范围');
+    const active=new Set(),seen=new Set(),order=[],alerts=[],fatal=[];
+    function dfs(id){
+      if(active.has(id)){fatal.push('循环关联 · '+id);return}
+      if(seen.has(id))return;
+      seen.add(id);active.add(id);const v=get(id);
+      order.push(id);
+      const kids=[...v.kids.keys()],size=kids.length;
+      const types=new Set(v.sources.map(x=>x.g).filter(g=>g!=='ONE'));
+      const grounds=v.sources.filter(x=>x.group);
+      const combo=JSON.stringify([...kids].sort());
+      v.sig=JSON.stringify([id,combo,[...new Set(v.sources.map(x=>JSON.stringify([x.c,x.g,x.group||'',x.q])))].sort()]);
+      const corrected=fix.find(a=>a.sig===v.sig);
+      const mixed=types.size>1||grounds.some(x=>x.group!==combo)||(types.has('AND')&&v.sources.some(e=>e.g==='ONE'&&!v.kids.get(e.c).some(a=>a.g==='AND')));
+      v.gate=size===0?'LEAF':size===1?'ONE':corrected?corrected.g:mixed?'?':types.has('AND')?'AND':'OR';
+      v.override=!!corrected;
+      if(v.gate==='?')fatal.push(id+' · 逻辑门冲突，请选择门或拆成中间事件');
+      if(size===1&&types.has('AND'))fatal.push(id+' · 与门缺少输入，请补齐或改为单因');
+      if(size>1&&!types.size&&!corrected)alerts.push(id+' · 多条单因暂按或门合并，请核对');
+      if([...v.kids.values()].some(l=>l.length>1))alerts.push(id+' · 多份依据已合并');
+      for(const c of kids)dfs(c);
+      active.delete(id);
+    }
+    dfs(root);
+    if(!get(root).kids.size)fatal.push('未匹配顶事件，请检查名称或添加原因');
+    const outside=[...nodes.keys()].filter(id=>!seen.has(id));
+    return {nodes,order,alerts,fatal,outside};
+  }
+  function analyze(state,graph=compile(state)){
+    if(graph.fatal.length)return {cuts:null,issue:graph.fatal[0]};
+    const cache=new Map();
+    let budget=1000000;
+    function reduce(sets){
+      if(sets.length>20000)throw Error('组合较多，请拆分顶事件');
+      const out=[];
+      for(const a of sets.sort((a,b)=>a.length-b.length)){
+        if(out.some(b=>{if((budget-=b.length+1)<0)throw Error('计算达到上限，请缩小分析范围');return b.every(k=>a.includes(k))}))continue;
+        out.push(a);if(out.length>256)throw Error('最小割集超过 256 组，请拆分');
+      }
+      return out;
+    }
+    function solve(id){
+      if(cache.has(id))return cache.get(id);
+      const node=graph.nodes.get(id);
+      let result=node.gate==='LEAF'?[[id]]:node.gate==='AND'?[[]]:[];
+      for(const k of node.kids.keys()){
+        const child=solve(k);
+        if(node.gate==='AND'){
+          if(result.length*child.length>20000)throw Error('组合过多，请拆分');
+          result=reduce(result.flatMap(a=>child.map(b=>[...new Set([...a,...b])].sort())));
+        }else result=reduce(result.concat(child));
+      }
+      cache.set(id,result);
+      return result;
+    }
+    try{return {cuts:solve(state.root),issue:''}}catch(e){return {cuts:null,issue:e.message}}
+  }
+  function setGate(state,id,g){
+    if(!['AND','OR'].includes(g))throw Error('门类型错误');
+    const node=compile(state).nodes.get(id);
+    if(!node||node.kids.size<2)throw Error('至少需要两个不同的子事件');
+    state.fix=state.fix.filter(a=>a.sig!==node.sig).concat({sig:node.sig,g});
+  }
+  function add(state,parent,child,note){
+    const p=name(parent),c=name(child);
+    if(p===c)throw Error('事件不能引用自己');
+    if(state.edges.some(e=>e.p===p&&e.c===c))throw Error('该关系已存在');
+    const graph=compile(state),seen=new Set();
+    function reaches(k){
+      if(k===p)return true;
+      if(seen.has(k))return false;seen.add(k);
+      for(const j of graph.nodes.get(k)?.kids.keys()||[])if(reaches(j))return true;
+      return false;
+    }
+    if(reaches(c))throw Error('这条边会构成循环，已阻止');
+    state.edges.push({p,c,g:'ONE',ref:'专家编辑',how:'人工补充',q:clean(note)||'需补充依据',group:''});
+  }
+  function remove(state,p,c){
+    state.edges=state.edges.filter(e=>e.p!==p||e.c!==c);
+  }
+  return {name,extract,compile,analyze,setGate,add,remove,net};
+}
+
+function examples(){
+  return [
+    {title:'输送线 · 双驱动冗余',root:'输送线停机',docs:[
+      {title:'教学工单.txt',body:`供电中断或双驱动失效导致输送线停机。
+双驱动失效由主驱动停转与备用驱动停转共同引起。
+主驱动停转源于主机过热或共享控制器掉线。
+备用驱动停转源于备机过载或共享控制器掉线。
+已排除包装异常导致输送线停机。`},
+      {title:'教学台账.csv',body:`结果,原因,逻辑门,来源
+供电中断,馈线故障,OR,模拟记录 A
+供电中断,电源模块失效,OR,模拟记录 B
+主驱动停转,主机过热,OR,模拟复核单 C`}]},
+    {title:'资料冲突 · 双泵',root:'循环中断',docs:[
+      {title:'设计说明.txt',body:'主泵失效与备泵失效同时导致循环中断。'},
+      {title:'交接记录.txt',body:'主泵失效或备泵失效导致循环中断。'}]},
+    {title:'公开手册 · 变频器',root:'欠压告警',docs:[
+      {title:'BBV46385 中文改写.txt',body:`# 施耐德电气 BBV46385 第 109–110 页，候选原因按或门整理
+欠压告警可能由进线电压不足、瞬时电压跌落或预充电阻损坏引起。
+电机过载告警可能源于电机电流过高或冷态定子电阻参数错误。
+电网过压告警可能由进线电压过高或电源扰动引起。`}]},
+    {title:'空白项目',root:'',docs:[{title:'粘贴资料.txt',body:''}]}
+  ];
+}
+
+function validate(E){
+  const checks=[];
+  function check(title,fn){try{checks.push({title,ok:!!fn()})}catch(e){checks.push({title,ok:false,error:e.message})}}
+  const from=(root,body,file='原文.txt')=>({root,...E.extract([{title:file,body}]),fix:[]});
+  const get=i=>{const a=examples()[i];return {...a,...E.extract(a.docs),fix:[]}};
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const cuts=s=>E.analyze(s).cuts, fail=fn=>{try{fn();return false}catch{return true}};
+  check('多文档去重，保留两条依据',()=>E.compile(get(0)).nodes.get('主驱动停转').kids.get('主机过热').length===2);
+  check('否定句不入图',()=>from('停机','未发现甲导致停机。乙不会导致停机。丙未引发停机。丁并非由停机引起。').edges.length===0);
+  check('同句两种门转人工',()=>from('停机','甲与乙或丙导致停机').skips.length===1);
+  check('拒绝自引用',()=>from('停机','停机导致停机').skips.length===1);
+  check('异常与关系词的边界',()=>from('系统异常','系统异常源于失速').edges[0].p==='系统异常');
+  check('正向与逆向合并',()=>same(cuts(from('停机','缺料导致停机。停机由断电引起。')),[['缺料'],['断电']]));
+  check('前置因果句',()=>same(cuts(from('停机','由于堵塞，停机。')),[['堵塞']]));
+  check('表格转义与字节序标记',()=>same(cuts(from('A','\ufeff结果,原因,门\nA,"X,Y",OR\nA,"X""Z",OR','a.csv')),[['X,Y'],['X"Z']]));
+  check('制表符和非法门',()=>from('A','A\tB\tOR\nA\tC\tXOR','x.tsv').skips.length===1);
+  check('缺少顶事件不给出结论',()=>cuts(from('G','A导致B。'))===null);
+  check('多层循环阻断',()=>cuts(from('甲','乙导致甲。丙导致乙。甲导致丙。'))===null);
+  check('人工加边前预防循环',()=>{const s=get(0);return fail(()=>E.add(s,'馈线故障',s.root))});
+  check('冲突阻断，再由专家裁决',()=>{const s=get(1);if(cuts(s))return false;E.setGate(s,s.root,'AND');return cuts(s).length===1&&cuts(s)[0].length===2});
+  check('同输入重建复用裁决',()=>{const s=get(1);E.setGate(s,s.root,'OR');s.edges=E.extract(s.docs).edges;return cuts(s).length===2});
+  check('新增证据使旧裁决失效',()=>{const s=get(1);E.setGate(s,s.root,'AND');E.add(s,s.root,'新故障');return cuts(s)===null});
+  check('共享叶子吸收冗余超集',()=>same(cuts(get(0)),[['馈线故障'],['电源模块失效'],['共享控制器掉线'],['主机过热','备机过载']]));
+  check('移除一条边保留共享事件',()=>{const s=get(0);E.remove(s,'主驱动停转','共享控制器掉线');return E.compile(s).nodes.get('共享控制器掉线').parents.size===1});
+  check('多余分支不参与顶事件计算',()=>E.compile(get(2)).outside.length===6&&cuts(get(2)).length===3);
+  check('关系变动前后最小割集',()=>{const s=get(0);E.setGate(s,'双驱动失效','OR');return cuts(s).length===5&&cuts(s).every(a=>a.length===1)});
+  check('同名特殊字符安全为键',()=>same(cuts(from('constructor','__proto__导致constructor')),[['__proto__']]));
+  check('单输入与门阻断',()=>cuts(from('A','A,B,AND','t.csv'))===null);
+  check('输入过大时拒绝计算',()=>fail(()=>from('A','x'.repeat(300001))));
+  check('组合爆炸时不给截断答案',()=>{const s=from('T',Array.from({length:10},(_,i)=>'T,M'+i+',AND\nM'+i+',X'+i+',OR\nM'+i+',Y'+i+',OR').join('\n'),'c.csv');return !!E.analyze(s).issue});
+  check('与穷举真值表对照 64 棵树',()=>{
+    for(let seed=0;seed<64;seed++){
+      const A=seed&1,B=seed&2,C=seed&4,x=seed>>3&3,y=seed>>5?3:1;
+      const g=a=>a?'AND':'OR',op=(a,u,v)=>a?u&&v:u||v;
+      const s=from('T',['T,L,'+g(A),'T,R,'+g(A),'L,0,'+g(B),'L,1,'+g(B),'R,'+x+','+g(C),'R,'+y+','+g(C)].join('\n'),'z.csv');
+      if(x===y)for(const e of s.edges)if(e.p==='R')e.g='ONE';
+      const got=cuts(s);
+      if(!got)return false;
+      const f=m=>{const bit=i=>!!(m&(1<<i));return op(A,op(B,bit(0),bit(1)),op(C,bit(x),bit(y)))};
+      const expected=Array.from({length:16},(_,i)=>i).filter(m=>f(m)&&[0,1,2,3].every(i=>!(m&(1<<i))||!f(m&~(1<<i))));
+      if(!same(got.map(a=>a.reduce((m,i)=>m|1<<i,0)).sort((a,b)=>a-b),expected))return false;
+    }return true;
+  });
+  return checks;
+}
+
+function benchmark(E){
+  // 每条来自手工编写的样例，预期是 [父事件,门,子事件...]。空金标为负例。
+  const fixtures=[
+    ['01','轴承卡涩可能引发主轴停转。',[['主轴停转','ONE','轴承卡涩']]],
+    ['02','冷却失效通常源于水泵异常或管道堵塞。',[['冷却失效','OR','水泵异常','管道堵塞']]],
+    ['03','断流由主路关闭且旁路关闭共同造成。',[['断流','AND','主路关闭','旁路关闭']]],
+    ['04','供气异常导致气缸停滞。过滤器堵塞或压力过低导致供气异常。',[['气缸停滞','ONE','供气异常'],['供气异常','OR','过滤器堵塞','压力过低']]],
+    ['05','温升告警源自冷却不足或负载过高。冷却不足主要由散热片堵塞或风扇失效引起。',[['温升告警','OR','冷却不足','负载过高'],['冷却不足','OR','散热片堵塞','风扇失效']]],
+    ['06','供油中断常见原因为滤芯堵塞或油箱空。',[['供油中断','OR','滤芯堵塞','油箱空']]],
+    ['07','由于供电异常，屏幕熄灭。',[['屏幕熄灭','ONE','供电异常']]],
+    ['08','离合异常可造成转速波动。',[['转速波动','ONE','离合异常']]],
+    ['09','发现定位漂移，追溯为编码器松动。',[['定位漂移','ONE','编码器松动']]],
+    ['10','断料使得投料失败。阀门故障导致断料。',[['投料失败','ONE','断料'],['断料','ONE','阀门故障']]],
+    ['11','辊轴磨损未引发停机。',[]],
+    ['12','油泵失效是否导致压降？',[]],
+    ['13','维护记录对应两个班次。',[]],
+    ['14','排除缺油导致停机。',[]],
+    ['15','输送中断因皮带打滑而发生。',[['输送中断','ONE','皮带打滑']]],
+    ['16','供水失败主要由于入口关闭或压力不足。',[['供水失败','OR','入口关闭','压力不足']]],
+    ['17','读数异常可能由探头松动、线路干扰或接口损坏引起。',[['读数异常','OR','探头松动','线路干扰','接口损坏']]],
+    ['18','阀芯卡滞会导致开度异常。开度异常引起流量偏低。',[['流量偏低','ONE','开度异常'],['开度异常','ONE','阀芯卡滞']]],
+    ['19','低温与高湿同时引起凝露。',[['凝露','AND','低温','高湿']]],
+    ['20','制动异常极易造成定位失败。',[['定位失败','ONE','制动异常']]]
+  ];
+  let TP=0,FP=0,FN=0,exact=0,trees=0;
+  const rows=fixtures.map(([id,body,gold])=>{
+    const {edges}=E.extract([{title:'测试'+id,body}]);
+    const key=(a,b)=>JSON.stringify([a,b]);
+    const ref=new Set(gold.flatMap(([p,g,...cs])=>cs.map(c=>key(p,c))));
+    const got=new Set(edges.map(e=>key(e.p,e.c)));
+    const hits=[...got].filter(k=>ref.has(k)).length;
+    const right=hits===got.size&&hits===ref.size;
+    TP+=hits;FP+=got.size-hits;FN+=ref.size-hits;
+    let ok=right;
+    if(gold.length){
+      trees++;const graph=E.compile({root:gold[0][0],edges,fix:[]});
+      ok=ok&&!graph.fatal.length&&gold.every(([p,g])=>graph.nodes.get(p)?.gate===g);
+      if(ok)exact++;
+    }
+    return {id,body,ok,hits,want:ref.size,predicted:got.size};
+  });
+  return {TP,FP,FN,exact,trees,precision:TP/(TP+FP),recall:TP/(TP+FN),F1:2*TP/(2*TP+FP+FN),rows};
+}
+
+function utf8(s){
+  const bytes=[];
+  for(const c of String(s)){
+    const n=c.codePointAt(0);
+    if(n<128)bytes.push(n);
+    else if(n<2048)bytes.push(192|(n>>6),128|(n&63));
+    else if(n<65536)bytes.push(224|(n>>12),128|((n>>6)&63),128|(n&63));
+    else bytes.push(240|(n>>18),128|((n>>12)&63),128|((n>>6)&63),128|(n&63));
+  }
+  return Uint8Array.from(bytes);
+}
+
+function zip(files){
+  const table=Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0);return n});
+  const crc=b=>(b.reduce((n,x)=>table[(n^x)&255]^(n>>>8),-1)^-1)>>>0;
+  const le=(n,k=4)=>Array.from({length:k},(_,i)=>n>>>(8*i)&255),u=n=>le(n,2);
+  const data=[],central=[];let offset=0,count=0;
+  for(const [filename,raw] of Object.entries(files)){
+    const b=typeof raw==='string'?utf8(raw):raw,f=utf8(filename);
+    const common=[...u(20),...u(2048),...u(0),...u(0),...u(23963),...le(crc(b)),...le(b.length),...le(b.length),...u(f.length),...u(0)];
+    const local=Uint8Array.from([...le(0x04034b50),...common,...f]);
+    data.push(local,b);
+    central.push(...le(0x02014b50),...u(20),...common,...u(0),...u(0),...u(0),...le(0),...le(offset),...f);
+    offset+=local.length+b.length;count++;
+  }
+  const end=[...le(0x06054b50),...u(0),...u(0),...u(count),...u(count),...le(central.length),...le(offset),...u(0)];
+  const output=new Uint8Array(offset+central.length+end.length);let index=0;
+  for(const b of [...data,central,end]){output.set(b,index);index+=b.length}
+  return output;
+}
+
+function story(){
+  return [
+    ['明析','从工单到可复核的故障树','A15 公开赛题复现  /  中小制造企业','一个共用控制器，可能让两套驱动同时失效。','用一份工单和一份台账，找出被重复记录掩盖的单点。','演示数据均为教学假设，结论只适用于当前模型。'],
+    ['问题','两套驱动为什么还会一起停？','两份资料  /  一套事件名称','主驱动停转的记录指向主机过热或共享控制器掉线。','备用驱动停转的记录指向备机过载或同一个控制器掉线。','双驱动失效采用与门。单独看任一条记录都会漏掉跨分支关联。'],
+    ['模型','从原句提取关系，保留证据','91 个标注关系词  /  2 层隐藏层','小型神经网络判断顺向、逆向和非因果，规则拆分事件。','事件图按名称连接同一底事件，保留文件、行号与原句。','否定、混合门和不明确语句进入待审列表，由人工补录。'],
+    ['验证','把单点失效与共同条件分开','4 组最小割集  /  3 个单点','馈线故障、电源模块失效、共享控制器掉线，各自形成单点。','余下一组要求主机过热和备机过载同时成立。','改成或门后，最小组合从 4 组变成 5 组，可撤销并回看。'],
+    ['复核','当两份资料意见相反','2 条相反记录  /  暂停推演','双泵场景中，一份记录写“同时失效”，另一份写“任一失效”。','系统保留双方依据。确认与门后留下 1 组，或门则有 2 组。','新原因或原句变化时，原有的人工裁决会自动失效。'],
+    ['实验','开发样例揭示了两处漏提','28 / 30 条关系  ·  14 / 16 棵整树','20 组自编语句中，2 种省略或倒装表达进入待审列表。','24 项回归检查通过，包含 64 棵小树与真值表的对照。','下一步用不同机型的脱敏工单盲测，记录每棵树的人工修订时间。'],
+    ['边界','先由设备工程师复核，再进入知识库','仅供分析  /  不下发控制指令','相同名称可能指代不同实体，导入前请统一设备编号。','手册样本据施耐德电气 BBV46385 第 109 至 110 页改写。','题源为第十七届服创大赛 A15。开发测试结果不代表官方成绩。']
+  ];
+}
+
+function deck(){
+  const A='http://schemas.openxmlformats.org/drawingml/2006/main',P='http://schemas.openxmlformats.org/presentationml/2006/main',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const xmlns=`xmlns:a="${A}" xmlns:p="${P}" xmlns:r="${R}"`,slides=story(),files={};
+  const xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const types=[];
+  const part=(name,kind,data)=>{types.push(`<Override PartName="/${name}" ContentType="application/vnd.openxmlformats-officedocument.${kind}+xml"/>`);files[name]=xml+data};
+  const rel=(name,entries)=>{files[name]=xml+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+entries.map(([type,target],i)=>`<Relationship Id="rId${i+1}" Type="${R}/${type}" Target="${target}"/>`).join('')+'</Relationships>'};
+  const header='<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>';
+  rel('_rels/.rels',[['officeDocument','ppt/presentation.xml']]);
+  const m='presentationml.';
+  part('ppt/presentation.xml',m+'presentation',`<p:presentation ${xmlns}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${slides.map((s,i)=>`<p:sldId id="${256+i}" r:id="rId${i+2}"/>`).join('')}</p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`);
+  rel('ppt/_rels/presentation.xml.rels',[['slideMaster','slideMasters/slideMaster1.xml'],...slides.map((s,i)=>['slide','slides/slide'+(i+1)+'.xml'])]);
+  const cmap='<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>';
+  part('ppt/slideMasters/slideMaster1.xml',m+'slideMaster',`<p:sldMaster ${xmlns}><p:cSld><p:spTree>${header}</p:spTree></p:cSld>${cmap}<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle/><p:bodyStyle/><p:otherStyle/></p:txStyles></p:sldMaster>`);
+  rel('ppt/slideMasters/_rels/slideMaster1.xml.rels',[['slideLayout','../slideLayouts/slideLayout1.xml'],['theme','../theme/theme1.xml']]);
+  part('ppt/slideLayouts/slideLayout1.xml',m+'slideLayout',`<p:sldLayout ${xmlns} type="blank" preserve="1"><p:cSld name="Blank"><p:spTree>${header}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`);
+  rel('ppt/slideLayouts/_rels/slideLayout1.xml.rels',[['slideMaster','../slideMasters/slideMaster1.xml']]);
+  const palette={dk1:'102F38',lt1:'FFFFFF',dk2:'264A50',lt2:'F3F8F6',accent1:'046B63',accent2:'8DEDD4',accent3:'FCAD68',accent4:'2850A8',accent5:'D6DBF0',accent6:'C54947',hlink:'167ABE',folHlink:'413FB6'};
+  const font='<a:latin typeface="Arial"/><a:ea typeface="Microsoft YaHei"/><a:cs typeface="Arial"/>';
+  const fill='<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
+  part('ppt/theme/theme1.xml','theme',`<a:theme xmlns:a="${A}" name="Mingxi"><a:themeElements><a:clrScheme name="Trace">${Object.entries(palette).map(([k,v])=>`<a:${k}><a:srgbClr val="${v}"/></a:${k}>`).join('')}</a:clrScheme><a:fontScheme name="CN"><a:majorFont>${font}</a:majorFont><a:minorFont>${font}</a:minorFont></a:fontScheme><a:fmtScheme name="Trace"><a:fillStyleLst>${fill.repeat(3)}</a:fillStyleLst><a:lnStyleLst>${[6350,12700,19050].map(n=>`<a:ln w="${n}">${fill}<a:prstDash val="solid"/></a:ln>`).join('')}</a:lnStyleLst><a:effectStyleLst>${'<a:effectStyle><a:effectLst/></a:effectStyle>'.repeat(3)}</a:effectStyleLst><a:bgFillStyleLst>${fill.repeat(3)}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`);
+  slides.forEach((items,i)=>{
+    const dark=i===0||i===3,ink=dark?'F7FCFB':'102F38',accent=dark?'8DEDD4':'006D62',bg=dark?'102F38':'F4F9F8';
+    const boxes=items.map((t,j)=>{
+      const y=[46,115,215,342,426,510][j],size=[14,32,22,17,17,17][j],color=j===0||j===2?accent:ink;
+      const line=j===0?'MINGXI    /    '+t+'                                              '+(i+1)+'   /   7':t;
+      return `<p:sp><p:nvSpPr><p:cNvPr id="${j+2}" name="Text ${j+1}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="762000" y="${y*9525}"/><a:ext cx="10668000" cy="752475"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0" wrap="square"/><a:lstStyle/><a:p><a:r><a:rPr lang="zh-CN" sz="${size*100}" b="${j<3?1:0}"><a:solidFill><a:srgbClr val="${color}"/></a:solidFill>${font}</a:rPr><a:t>${line.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</a:t></a:r></a:p></p:txBody></p:sp>`;
+    }).join('');
+    part('ppt/slides/slide'+(i+1)+'.xml',m+'slide',`<p:sld ${xmlns}><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${bg}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${header}${boxes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`);
+    rel('ppt/slides/_rels/slide'+(i+1)+'.xml.rels',[['slideLayout','../slideLayouts/slideLayout1.xml']]);
+  });
+  files['[Content_Types].xml']=xml+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+types.join('')+'</Types>';
+  return files;
+}
+
+function makePackage(source,E,tests,metrics){
+  const demo=examples()[0];
+  const m=metrics;
+  const files={
+    'Mingxi.html':source,
+    'Mingxi.pptx':zip(deck()),
+    'README.md':`# 明析 · 可复核的工业设备故障树
+本工程按第十七届中国大学生服务外包创新创业大赛 A15 公开题复现。该届已有结果，未核实 ApexHunter 收录。工程不含任何账号、生产数据或专有模型。
+
+## 运行与复现
+双击 Mingxi.html，推荐使用当前桌面版 Chrome 或 Edge。无需联网、安装或 API 密钥。项目仅保存在内存，离开前请下载 JSON。工作台中的 CSV、TSV 支持每行一条记录的 UTF-8 文本，列为结果、原因、逻辑门和可选来源。多源文档添加到同一草稿，生成前请移除不相关样例。
+双驱动示例中点选双驱动失效，观察与门、或门之间切换造成的组合变化。到组合推演把共享控制器掉线标记为已发生。切换到双泵场景，冲突消除前不显示割集。
+打开测试记录以复现检查。安装了 Node.js 的机器还可执行 node test.cjs，失败时退出码为 1。
+答辩用 Mingxi.pptx 采用示例项目数据。演示短片可在项目存档页单独生成，需浏览器支持 Canvas 和 MediaRecorder，生成期间保持页面前台。
+
+## 接口
+train 训练小型关系方向分类器。createEngine 返回 extract、compile、analyze、setGate、add、remove 等接口。extract 接收含 title、body 的文档数组。compile 和 analyze 接收 root、edges 和 fix。图中 p 为上级结果，c 为下级原因。修改前复制状态，校验后提交。建图与分析分离，图不完整或门冲突时停止给出结果。
+原始输入限制为 30 万字符、2500 条关系和待审语句、600 个事件。组合上限和计算量上限用于防止卡顿。底事件名相同就代表同一实体，请按实际设备补充编号。不支持跨行 CSV、PDF 原件、扫描件、时序门、概率模型或生产控制。界面未处理多用户权限和永久存储。存档为明文，请自行限制敏感数据访问范围。`,
+    'design.md':`# 设计说明
+目标用户是整理维护知识的设备工程师。针对“某次停机可能由哪些组合引起”，用中文工单和表格构造可回溯的候选树。方案 A 用生成式模型直接输出整树，语义弹性强但需核实来源与模型部署条件。方案 B 用关系方向分类和图推理分步建树，可逐条核对并离线运行。方案 C 从相似机型迁移模板，可减少重复编辑但依赖已校验的机型库。选择 B 作为首个可交付版本。
+
+## 三项设计
+1. 保留关系的原文、文件名、行号与抽取方向，同一关系去重但保留证据。
+2. 交叉检查 AND 与 OR、单输入与门和环路。按事件、输入和原文组成签名，输入不变才复用人工门裁决。此机制不更新网络权重。
+3. 在共享事件图上通过集合并、笛卡尔积和吸收律求最小割集。对照门修改前后足够触发顶事件的最小组合，显示共同原因。
+
+## 模型与数据
+输入为人工编写的 91 个中文关系词，按顺向、逆向和非因果分三类。词表见程序 train 函数。训练使用字符一元和二元特征、12 与 8 单元的两层 tanh 网络、固定随机种子和 55 轮随机梯度下降。模型仅判断命中的词组方向。规则定位词组、拦截否定句和拆分事件，表格直接映射。缺乏证据的句子保留待审。无大模型调用，不对现场事故作因果鉴定。
+教学工单、双泵冲突与测试集由本项目编写。第三个样例按施耐德电气手册 BBV46385 第 109–110 页中文改写，或门是演示建模选择。未经真实产线盲测。
+
+## 验证与试点
+自编 20 组语句，正例按有向边逐条计数。命中 ${m.TP}、误提 ${m.FP}、漏提 ${m.FN}。整树按全部边与门完全相同计 ${m.exact}/${m.trees}。两种未识别表达可在待审区补录。以上为开发集指标。建议按设备型号隔离盲测资料，由两名工程师独立标注并仲裁，记录关系精确率、召回率、整树完全匹配率及每树修订用时。涉及高风险的模型必须经过人工审查。
+题源 https://fwwb.org.cn/topic/show/bbe2948a-a541-4528-be8a-e5849cfeba81
+手册 https://ckm-content.se.com/ckmContent/sfc/servlet.shepherd/document/download/069Kj00000XYiI0IAL
+知识图谱建树 https://arxiv.org/abs/2509.00129
+大模型对照 https://ieeexplore.ieee.org/abstract/document/10626823`,
+    'test.cjs':[train,createEngine,examples,validate,benchmark].map(f=>f.toString()).join('\n')+'\nconst engine=createEngine(), results=validate(engine); console.table(results); console.log(benchmark(engine)); if(results.some(t=>!t.ok))process.exitCode=1;',
+    'checks.json':JSON.stringify({tests,metrics},null,2),
+    'sample/work-orders.txt':demo.docs[0].body,
+    'sample/ledger.csv':'\uFEFF'+demo.docs[1].body,
+    'sample/demo.json':JSON.stringify({version:1,root:demo.root,docs:demo.docs,...E.extract(demo.docs),fix:[],log:[]},null,2),
+    'sample/drive.txt':examples()[2].docs[0].body,
+    'sample/conflict.txt':examples()[1].docs.map(d=>d.body).join('\n')
+  };
+  return files;
+}
+
+function movie(E,done,info){
+  if(typeof MediaRecorder==='undefined')throw Error('该浏览器未提供视频编码功能');
+  const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=720;
+  if(!canvas.captureStream)throw Error('浏览器不支持画布录制');
+  const c=canvas.getContext('2d');
+  const mime=['video/webm;codecs=vp8','video/webm','video/mp4'].find(v=>MediaRecorder.isTypeSupported(v));
+  if(!mime)throw Error('当前浏览器不支持可用视频格式');
+  const a=examples()[0],b=examples()[1];
+  const st=d=>({root:d.root,...E.extract(d.docs),fix:[]});
+  let base=st(a),other=st(a),conflict=st(b),fixed=st(b);
+  E.setGate(other,'双驱动失效','OR');E.setGate(fixed,b.root,'AND');
+  const sets=x=>E.analyze(x).cuts.map(s=>s.join('  且  '));
+  const frames=[
+    ['明析 · 一条输送线为什么会停机？','导入两份教学资料',[...a.docs[0].body.split('\n').slice(0,4),'另附供电分支台账，重复关系合并，原文分别保存。']],
+    ['同一个原因，出现在两条支路','追溯共享事件',base.edges.filter(e=>e.c==='共享控制器掉线').flatMap(e=>[e.ref,e.q])],
+    ['与门要求两台驱动同时停转','最小割集 · '+sets(base).length+' 组',sets(base)],
+    ['把双驱动失效暂改为或门','对照推演 · '+sets(other).length+' 组',sets(other)],
+    ['换到双泵数据，记录互相矛盾','冲突待审',[...b.docs.map(d=>d.body),E.analyze(conflict).issue]],
+    ['专家核准与门，只保留一个组合','重新推演',sets(fixed).concat(['原始证据保留在项目存档中。','回到双驱动示例可复现实验。','全部案例仅供教学，不作现场事故认定。'])]
+  ];
+  function draw(i,t){
+    const [title,sub,lines]=frames[i];
+    c.fillStyle='#102f38';c.fillRect(0,0,1280,720);
+    const label=(s,x,y,size,color)=>{c.font=`500 ${size}px system-ui,sans-serif`;c.fillStyle=color;c.fillText(s,x,y,1110)};
+    label('MINGXI    /    FTA     ·     '+(i+1)+'  /  '+frames.length,74,72,22,'#95e6d6');
+    label(title,74,154,45,'#fcfffe');label(sub,74,215,28,'#95e6d6');
+    lines.forEach((s,j)=>{c.fillStyle=j%2?'#163941':'#1d444b';c.fillRect(74,260+j*69,1132,61);label(s,98,301+j*69,25,'#eaf9f6')});
+    c.fillStyle='#95e6d6';c.fillRect(74,664,1132*t,5);
+  }
+  draw(0,0);const stream=canvas.captureStream(20);
+  let recorder;
+  try{recorder=new MediaRecorder(stream,{mimeType:mime})}catch(e){stream.getTracks().forEach(t=>t.stop());throw e}
+  const parts=[];recorder.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  let failed=false;
+  recorder.onerror=()=>{failed=true;stream.getTracks().forEach(t=>t.stop());info('导出失败，请使用桌面版 Chrome 重试',true)};
+  recorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());if(failed)return;
+    if(!parts.length)return info('未采集到有效帧',true);
+    done(mime.startsWith('video/mp4')?'Mingxi.mp4':'Mingxi.webm',new Blob(parts,{type:mime}));
+    info('已生成静音演示短片',true)};
+  recorder.start();const t0=performance.now();
+  const run=()=>{
+    if(failed)return;
+    const p=Math.min(1,(performance.now()-t0)/(frames.length*6000));
+    if(p===1){recorder.stop();return}
+    draw(Math.floor(p*frames.length),p);info('正在生成演示短片 '+Math.floor(p*100)+'% · 请保持页面在前台',false);
+    setTimeout(run,100);
+  };
+  run();
+}
+
+function start(root,standalone){
+  'use strict';
+  const source=standalone?'<!doctype html>\n'+document.documentElement.outerHTML:'';
+  let recording=false;
+  const E=createEngine(), demos=examples(), tests=validate(E), metrics=benchmark(E);
+  const clone=x=>JSON.parse(JSON.stringify(x));
+  const esc=x=>String(x??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
+  const pct=x=>(x*100).toFixed(1)+'%';
+  const tabNames=['故障树','资料与生成','组合推演','测试记录','项目存档'];
+  const gate={OR:'或门',AND:'与门',LEAF:'底事件',ONE:'单因','?':'门冲突'};
+  const btn=(a,t,cls='',data='',disabled=false)=>`<button type="button" data-act="${a}" data-val="${esc(data)}" class="${cls}" ${disabled?'disabled':''}>${esc(t)}</button>`;
+  const opt=(s,v,t=v)=>`<option value="${esc(v)}" ${String(v)===String(s)?'selected':''}>${esc(t)}</option>`;
+  const tag=t=>`<span class="ft-tag">${esc(t)}</span>`;
+  const get=k=>root.querySelector('[data-id="'+k+'"]');
+  const newState=d=>({version:1,root:d.root,docs:clone(d.docs),...E.extract(d.docs),fix:[],log:[]});
+  let state=newState(demos[0]),tab=0,sel='双驱动失效',parent=state.root,notice='',history=[],redo=[],draft=null,marks=new Map(),fold=new Set(),revision=0;
+  const graph=()=>E.compile(state);
+  const textCuts=cuts=>cuts?cuts.map(a=>a.join(' ∧ ')):[];
+  function commit(label,fn,preferred,via){
+    const previous=state,copy=clone(state);
+    fn(copy);
+    copy.fix=copy.fix.slice(-100);
+    const g=E.compile(copy);
+    copy.log=[...copy.log,label].slice(-80);
+    history.push(previous);if(history.length>15)history.shift();
+    state=copy;redo=[];revision++;fold.clear();marks.clear();
+    sel=g.order.includes(preferred)?preferred:state.root;parent=via||'';
+    notice=label;
+  }
+  function openDemo(i){
+    const d=demos[i];
+    if(!d)throw Error('场景不存在');
+    if(!d.root){draft=clone(d);tab=1;notice='填写顶事件和资料，或仅输入顶事件后手动建树。';return}
+    commit('已载入 '+d.title,s=>Object.assign(s,newState(d)),i===0?'双驱动失效':d.root,i===0?d.root:'');
+    draft=null;tab=0;
+  }
+  function tree(g){
+    const used=new Set();
+    function row(id,via,depth){
+      const n=g.nodes.get(id),shared=used.has(id),collapsed=fold.has(id);
+      used.add(id);
+      const active=sel===id&&(!parent||via===parent),code=g.order.indexOf(id);
+      const kind=id===state.root?'顶事件':n.kids.size?'中间事件':'底事件';
+      const bad=n.gate==='?'||n.kids.size===1&&n.sources.some(e=>e.g==='AND');
+      let html=`<li class="${depth?'':'ft-first'}"><div class="ft-branch">`;
+      if(n.kids.size&&!shared)html+=btn('fold',collapsed?'＋':'−','ft-fold',code);
+      html+=`<button type="button" data-act="node" data-val="${code}" data-via="${esc(via)}" class="ft-node ${bad?'ft-bad':''}" aria-pressed="${active}"><span><span class="ft-key">${id===state.root?'TOP':('E'+String(code).padStart(2,'0'))}</span> ${esc(id)}</span><span class="ft-gate">${shared?'同一事件':gate[n.gate]}${n.override?' · 已核':''}</span></button></div>`;
+      if(n.kids.size&&!shared&&!collapsed){
+        html+=`<ul class="${depth>=6?'ft-flat':''}">`+[...n.kids.keys()].map(c=>row(c,id,depth+1)).join('')+'</ul>';
+      }
+      return html+'</li>';
+    }
+    return `<ul class="ft-tree" aria-label="故障树，点选事件查看证据">${row(state.root,'',0)}</ul>`;
+  }
+  function evidence(g){
+    const n=g.nodes.get(sel),kids=[...n.kids.keys()];
+    const incoming=[...n.parents].filter(k=>g.order.includes(k));
+    const source=[...incoming.flatMap(k=>g.nodes.get(k).kids.get(sel)),...n.sources];
+    const base=E.analyze(state,g);
+    let preview='';
+    if(kids.length>1){
+      const other=n.gate==='AND'?'OR':'AND',alt=clone(state);
+      E.setGate(alt,sel,other);
+      const diff=E.analyze(alt);
+      if(diff.cuts&&base.cuts){
+        const a=textCuts(base.cuts),b=textCuts(diff.cuts);
+        preview=`<div class="ft-tip">改成${gate[other]}后，最小组合由 ${a.length} 变为 ${b.length} 组。${esc(b.filter(x=>!a.includes(x)).map(x=>'新增「'+x+'」').join('、'))}</div>`;
+      }
+    }
+    return `<section class="ft-insp"><small>${sel===state.root?'顶事件':kids.length?'中间事件':'底事件'} · 证据与修订</small><h3>${esc(sel)}</h3>
+      ${kids.length>1?`<div class="ft-line">${btn('gate','或门 · 任一',n.gate==='OR'?'ft-on':'','OR')}${btn('gate','与门 · 全部',n.gate==='AND'?'ft-on':'','AND')}</div>${preview}`:''}
+      ${kids.length===1&&n.sources.some(e=>e.g==='AND')?btn('single','改成单因并保留记录'):''}
+      <div class="ft-sub">关系依据 · ${source.length} 条</div>
+      <div class="ft-sources">${source.slice(0,5).map(e=>`<div class="ft-quote"><small>${esc(e.ref)} · ${esc(e.how)}</small><div>${esc(e.q)}</div><small>${esc(e.c)} → ${esc(e.p)}${e.g==='ONE'?'':' · '+gate[e.g]}</small></div>`).join('')||'此事件尚无来源'}</div>
+      ${source.length>5?`<small>其余 ${source.length-5} 条见项目存档。</small>`:''}
+      <details class="ft-editor" ${!kids.length?'open':''}><summary>补充原因或调整关系</summary>
+      <label>子事件<input data-id="cause" list="trace-kids" placeholder="输入新原因或已有事件"></label><datalist id="trace-kids">${[...g.nodes.keys()].map(k=>opt('',k)).join('')}</datalist>
+      <label>依据<input data-id="reason" placeholder="记录判断依据或单号"></label>${btn('add','添加原因','ft-on')}
+      ${incoming.length?`<hr><label>当前上级<select data-id="via">${incoming.map(k=>opt(parent||incoming[0],k)).join('')}</select></label>
+      <label>改挂到<select data-id="target">${g.order.filter(k=>k!==sel).map(k=>opt('',k)).join('')}</select></label>
+      <div class="ft-line">${btn('move','移动关系')}${btn('remove','断开关系','ft-danger')}</div><small>只断开所选连线。脱离顶事件的分支可在资料页查看。</small>`:''}
+      </details></section>`;
+  }
+  function overview(g,a){
+    return `<div class="ft-line ft-info">${tag(g.order.length+' 个事件')}${tag(g.order.reduce((n,id)=>n+g.nodes.get(id).kids.size,0)+' 条关系')}${tag(a.cuts?a.cuts.length+' 组最小割集':'推演暂停')}${btn('tab',state.skips.length+' 条待审语句','ft-text',1)}</div>
+      ${g.fatal.length?`<div class="ft-error">${g.fatal.slice(0,5).map(esc).join('<br>')}</div>`:''}
+      <div class="ft-pair"><section><div class="ft-line ft-between"><h3>因果结构</h3>${btn('expand','展开全部','ft-text')}</div>${tree(g)}
+      ${g.alerts.length?`<div class="ft-tip">${g.alerts.slice(0,4).map(esc).join('<br>')}</div>`:''}</section>${evidence(g)}</div>`;
+  }
+  function sources(g){
+    if(!draft)draft={root:state.root,docs:clone(state.docs)};
+    return `<h3>从记录生成因果结构</h3>
+    <p>每行一条因果句。表格按结果、原因、门、来源排列，每行一条关系，门可填 AND 或 OR。文件按 UTF-8 读取。</p>
+    <label>顶事件<input data-id="top" value="${esc(draft.root)}" placeholder="例如 输送线停机"></label>
+    <div class="ft-line">${btn('more','添加文本')}${btn('table','添加表格')}<label class="ft-file">导入多份资料<input data-id="files" type="file" multiple accept=".csv,.txt,.tsv,.md"></label></div>
+    ${draft.docs.map((d,i)=>`<section class="ft-doc"><div class="ft-line ft-between"><b>${esc(d.title)}</b>${btn('drop','移除','ft-text',i)}</div><textarea aria-label="${esc(d.title)}" data-doc="${i}" rows="5" placeholder="原因甲或原因乙导致现象。">${esc(d.body)}</textarea></section>`).join('')}
+    <div class="ft-line">${btn('generate','重新生成故障树','ft-on')}${btn('discard','还原资料')}</div>
+    <p>重新生成会替换手工边，可撤销。仅在输入关系和原文完全匹配时沿用已核准的门。</p>
+    <details open><summary>上次生成 · ${state.skips.length} 条未采纳</summary>${state.skips.slice(0,60).map((s,i)=>`<div class="ft-quote"><small>${esc(s.ref)} · ${esc(s.why)}</small><div>${esc(s.q)}</div>${btn('patch','转为表格补录','ft-text',i)}</div>`).join('')||'<p>暂无待审语句</p>'}</details>
+    ${g.outside.length?`<details><summary>当前树外的事件 · ${g.outside.length}</summary><div class="ft-line">${g.outside.slice(0,80).map(k=>btn('focus',k,'',k)).join('')}</div></details>`:''}`;
+  }
+  function simulation(g,a){
+    if(!a.cuts)return `<h3>暂时无法进行组合推演</h3><div class="ft-error">${esc(a.issue)}</div>${btn('tab','回到故障树','',0)}`;
+    const leaves=g.order.filter(id=>!g.nodes.get(id).kids.size);
+    const classified=a.cuts.map(set=>({set,status:set.some(k=>marks.get(k)==='no')?'排除':set.every(k=>marks.get(k)==='yes')?'满足':'待核'}));
+    const remaining=classified.filter(r=>r.status!=='排除');
+    const result=remaining.some(x=>x.status==='满足')?'模型条件已满足':remaining.length?'仍有 '+remaining.length+' 组候选':'模型内组合均已排除';
+    return `<h3>${esc(state.root)} · ${result}</h3><p>最小割集指足以触发顶事件的最小底事件组合。标记已知情况，观察哪些组合仍然成立。</p>
+      <div class="ft-pair"><section><div class="ft-line ft-between"><b>底事件状态</b>${btn('clear','全部重置','ft-text')}</div>
+      ${leaves.map((id,i)=>`<label class="ft-status"><span>${esc(id)}</span><select data-mark="${g.order.indexOf(id)}">${[['','未知'],['yes','已发生'],['no','已排除']].map(([v,t])=>opt(marks.get(id)||'',v,t)).join('')}</select></label>`).join('')}</section>
+      <section><b>${a.cuts.length} 组最小割集</b>${classified.map(r=>`<div class="ft-set" data-s="${r.status}">${tag(r.status)} <span>${r.set.map(esc).join(' <strong>且</strong> ')}</span></div>`).join('')}<p>单事件组合 ${a.cuts.filter(a=>a.length===1).length} 组。仅表示当前逻辑的充分条件，不提供概率估计或检修指令。</p></section></div>`;
+  }
+  function testing(){
+    return `<h3>回归测试 · ${tests.filter(t=>t.ok).length} / ${tests.length} 通过</h3>
+    <details><summary>查看测试明细</summary>${tests.map(t=>`<div class="ft-check">${t.ok?'✓':'×'} ${esc(t.title)}</div>`).join('')}</details>
+    <h3>自编中文样例 · ${metrics.rows.length} 组</h3>
+    <div class="ft-line">${tag('精确率 '+pct(metrics.precision))}${tag('召回率 '+pct(metrics.recall))}${tag('整树匹配 '+metrics.exact+'/'+metrics.trees)}</div>
+    <p>预期 ${metrics.TP+metrics.FN} 条关系，正确 ${metrics.TP} 条，漏提 ${metrics.FN} 条，误提 ${metrics.FP} 条。开发样例仅用于验证实现，未经过真实产线或赛事评测。</p>
+    ${metrics.rows.map(r=>`<div class="ft-quote ${r.ok?'':'ft-bad'}">${esc(r.id)} · ${r.ok?'符合预期':'需人工补录'}　${esc(r.body)}<br><small>命中 ${r.hits} / ${r.want} 条，输出 ${r.predicted} 条</small></div>`).join('')}`;
+  }
+  function report(){
+    const g=graph(),a=E.analyze(state,g);
+    return ['# '+state.root+' · 模型复核记录','仅供逻辑复核，不作为实际作业依据。',`涉及 ${g.order.length} 个事件，${state.skips.length} 条语句待审。`,
+      '## 逻辑检查',...g.fatal,...g.alerts,'## 关系及原文',
+      ...g.order.flatMap(id=>{const n=g.nodes.get(id);return n.sources.map(e=>'- '+e.c+' → '+id+' ['+gate[n.gate]+(n.override?'，已核':'')+'] '+e.ref+'　'+e.q)}),
+      '## 最小割集',...(a.cuts?textCuts(a.cuts):[a.issue]),'## 人工标记',...[...marks].map(([x,v])=>x+' '+(v==='yes'?'已发生':'已排除')),
+      '## 待审原句',...state.skips.map(e=>e.ref+'　'+e.q+'（'+e.why+'）'),'## 修订记录',...state.log].join('\n');
+  }
+  function archive(){
+    return `${standalone?'<h3>演示与交付</h3><div class="ft-line">'+btn('bundle','导出项目 ZIP','ft-on')+btn('deck','答辩 PPTX')+btn('film','生成 36 秒短片','',null,recording)+'</div><p>项目包使用教学样例，含源码、测试、说明与答辩稿。短片为程序生成的无声逻辑演示。保存个人修改请单独下载下方存档。</p>':''}<h3>保留完整项目</h3><p>项目包含导入原文、人工修改和审查记录。离开前请保存，敏感资料请在离线版处理。</p>
+    <div class="ft-line">${btn('json','显示项目 JSON')}${btn('report','显示复核报告')}${standalone?btn('save','下载项目','ft-on')+btn('md','下载纯文本报告'):''}</div>
+    <label>复制内容或粘贴已保存的项目<textarea rows="8" data-id="archive" spellcheck="false"></textarea></label>
+    <div class="ft-line">${btn('load','从 JSON 恢复')}${standalone?'<label class="ft-file">打开项目<input type="file" data-id="read" accept=".json"></label>':''}</div>
+    <details open><summary>修订记录 · ${state.log.length} 条</summary>${state.log.slice().reverse().map(x=>`<div class="ft-check">${esc(x)}</div>`).join('')||'尚未修订'}</details>`;
+  }
+  function restore(raw){
+    if(raw.length>4000000)throw Error('存档太大，请选择小于 400 万字符的项目');
+    const a=JSON.parse(raw);
+    if(a?.version!==1||!Array.isArray(a.docs)||!Array.isArray(a.edges)||!Array.isArray(a.fix)||!Array.isArray(a.log)||a.edges.length>2500||a.docs.length>60||a.fix.length>100)throw Error('项目结构不兼容');
+    if(typeof a.root!=='string'||E.name(a.root)!==a.root||a.docs.some(d=>typeof d.title!=='string'||typeof d.body!=='string')||
+      a.edges.some(e=>!['p','c','ref','how','q','group'].every(k=>typeof e[k]==='string')||e.p!==E.name(e.p)||e.c!==E.name(e.c)||!['AND','OR','ONE'].includes(e.g))||
+      a.fix.some(x=>typeof x.sig!=='string'||!['AND','OR'].includes(x.g))||a.log.some(s=>typeof s!=='string'))throw Error('项目含无效字段');
+    const {skips}=E.extract(a.docs);
+    commit('已恢复存档',s=>Object.assign(s,{root:a.root,docs:a.docs,edges:a.edges,fix:a.fix,log:a.log.slice(-79),skips}),a.root);
+    draft=null;tab=0;
+  }
+  function download(name,str){
+    const url=URL.createObjectURL(new Blob([str],{type:'application/octet-stream'}));
+    const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+  }
+  function render(){
+    const g=graph();if(!g.order.includes(sel))sel=state.root;
+    root.innerHTML=`<div class="ft-shell">
+      <header><div class="ft-brand"><span class="ft-logo">析</span><div><small>TRACE / FTA</small><h2>明析 · 故障树工作台</h2></div></div>
+      <select aria-label="切换示例" data-id="scene"><option value="">切换示例或新建</option>${demos.map((d,i)=>opt('',i,d.title)).join('')}</select></header>
+      <div class="ft-bar"><nav>${tabNames.map((t,i)=>btn('tab',t,i===tab?'ft-active':'',i)).join('')}</nav>
+      <div class="ft-line">${btn('undo','撤销','ft-text','',!history.length)}${btn('redo','重做','ft-text','',!redo.length)}</div></div>
+      <div class="ft-body"><div role="status" aria-live="polite" class="ft-msg" data-id="msg">${esc(notice)}</div>
+      ${[()=>overview(g,E.analyze(state,g)),()=>sources(g),()=>simulation(g,E.analyze(state,g)),testing,archive][tab]()}</div>
+      <footer>本地运算 · 教学与复核用途　｜　离开前请保存项目</footer></div>`;
+  }
+  function warn(e){const el=get('msg');if(el)el.textContent='提示 · '+e.message;else throw e}
+  function act(a,v,via){
+    const g=graph();
+    notice='';
+    switch(a){
+      case 'tab':tab=Number(v);break;
+      case 'node':sel=g.order[+v];parent=via;break;
+      case 'expand':fold.clear();break;
+      case 'fold':{const id=g.order[+v];if(fold.has(id))fold.delete(id);else fold.add(id);break}
+      case 'gate':commit(sel+' 已核为'+gate[v],s=>E.setGate(s,sel,v),sel,parent);break;
+      case 'single':commit(sel+' 的残余关系改为单因',s=>{for(const e of s.edges)if(e.p===sel){e.g='ONE';e.group='';e.how='专家修订 · 单因'}},sel,parent);break;
+      case 'add':{const c=E.name(get('cause').value),q=get('reason').value.trim();if(!q)throw Error('请先填写判断依据');
+        commit(sel+' 新增原因 '+c,s=>{if(s.edges.length>=2500)throw Error('关系数量达到上限');E.add(s,sel,c,q)},sel,parent);break}
+      case 'remove':{const p=get('via').value;commit('断开 '+sel+' → '+p,s=>E.remove(s,p,sel),p);break}
+      case 'move':{const p=get('via').value,t=get('target').value,q=get('reason').value.trim();
+        if(p===t||!q)throw Error('请选择不同上级，并填写调整依据');
+        commit(sel+' 从 '+p+' 调至 '+t,s=>{E.remove(s,p,sel);E.add(s,t,sel,q)},sel,t);break}
+      case 'focus':commit('切换顶事件为 '+v,s=>s.root=v,v);tab=0;break;
+      case 'more':case 'table':case 'patch':{
+        if(draft.docs.length>=60)throw Error('最多 60 份资料');
+        if(a==='more')draft.docs.push({title:'补充资料.txt',body:''});
+        else draft.docs.push({title:'人工补录.csv',body:'结果,原因,逻辑门,来源\n'+(a==='patch'?draft.root+',请填原因,OR,"'+state.skips[+v].q.replace(/"/g,'""')+'"':'')});
+        notice='请编辑新增资料后重新生成。';break}
+      case 'drop':draft.docs.splice(+v,1);break;
+      case 'discard':draft=null;break;
+      case 'generate':{
+        const top=E.name(draft.root);
+        if(draft.docs.some(d=>d.body.includes(',请填原因,')))throw Error('请先把补录表内的占位内容替换为原因');
+        const ext=E.extract(draft.docs);
+        commit('生成完成 · '+ext.skips.length+' 条语句需复核',s=>Object.assign(s,{docs:clone(draft.docs),root:top,...ext}),top);
+        draft=null;tab=0;break}
+      case 'clear':marks.clear();break;
+      case 'undo':case 'redo':{
+        const [from,to]=a==='undo'?[history,redo]:[redo,history];if(!from.length)return;
+        to.push(state);state=from.pop();revision++;draft=null;marks.clear();fold.clear();sel=state.root;parent='';tab=0;notice=a==='undo'?'已撤销':'已重做';break}
+      case 'json':case 'report':{const box=get('archive');box.value=a==='json'?JSON.stringify(state):report();box.select();return}
+      case 'deck':download('Mingxi.pptx',zip(deck()));return;
+      case 'bundle':download('Mingxi.zip',zip(makePackage(source,E,tests,metrics)));return;
+      case 'film':{
+        if(recording)return;
+        try{
+          recording=true;
+          movie(E,download,(s,finished)=>{recording=!finished;const m=get('msg');if(m)m.textContent=s;if(finished&&tab===4){notice=s;render()}});
+        }catch(e){recording=false;throw e}
+        return
+      }
+      case 'save':download('Mingxi.json',JSON.stringify(state,null,2));return;
+      case 'md':download('Mingxi-report.txt',report());return;
+      case 'load':restore(get('archive').value);break;
+      default:return;
+    }
+    render();
+  }
+  root.addEventListener('click',event=>{
+    const b=event.target.closest('button[data-act]');if(!b||b.disabled)return;
+    try{act(b.dataset.act,b.dataset.val,b.dataset.via)}catch(e){warn(e)}
+  });
+  root.addEventListener('input',({target:t})=>{
+    if(!draft)return;
+    if(t.dataset.id==='top')draft.root=t.value;
+    if(t.dataset.doc!==undefined)draft.docs[+t.dataset.doc].body=t.value;
+  });
+  root.addEventListener('change',async({target:t})=>{
+    try{
+      if(t.dataset.mark!==undefined){
+        const id=graph().order[+t.dataset.mark];if(t.value)marks.set(id,t.value);else marks.delete(id);
+      }else if(t.dataset.id==='scene'&&t.value!=='')openDemo(+t.value);
+      else if(t.dataset.id==='files'||t.dataset.id==='read'){
+        const files=[...t.files],stamp=revision,before=draft;
+        if(!files.length)return;
+        if(files.reduce((n,f)=>n+f.size,0)>5000000)throw Error('请分批处理，每次不超过 5 MB');
+        const docs=await Promise.all(files.map(async f=>({title:f.name,body:await f.text()})));
+        if(stamp!==revision||before!==draft)throw Error('项目已变化，请重新选择文件');
+        if(t.dataset.id==='read')restore(docs[0].body);
+        else{
+          if(draft.docs.length+docs.length>60)throw Error('最多 60 份资料');
+          E.extract(draft.docs.concat(docs));draft.docs.push(...docs);notice='已加入 '+docs.length+' 份资料，请检查后生成。';
+        }
+      }else return;
+      render();
+    }catch(e){warn(e)}
+  });
+  render();
+}
+start(document.getElementById("mingxi"),true);
+})();
+</script>
+</body></html>
